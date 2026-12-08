@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Family Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#2b1f3f; --ink-2:#6e6080; --ink-3:#9a8fa8;
+  --glass:rgba(255,255,255,.38); --glass-2:rgba(255,255,255,.62); --glass-3:rgba(255,255,255,.85);
+  --line:rgba(255,255,255,.7);
+  --accent:#e5734f; --dark:#241a38;
+  --r:1.35rem; --r-sm:.8rem;
+}
+html,body{height:100%;margin:0}
+html{font-size:16px}
+body{
+  font-family:Inter,Roboto,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);
+  background:#efb7c3;
+  background:linear-gradient(115deg,#f7c4a5 0%,#f2b3c2 38%,#dfb6de 68%,#a6b4f2 100%);
+  overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+.hidden{display:none!important}
+
+.app{display:grid;grid-template-columns:12.2rem minmax(0,1fr);grid-gap:.9rem;height:100vh;padding:.9rem;box-sizing:border-box}
+
+/* ---------- sidebar ---------- */
+.side{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:1rem .8rem;display:flex;flex-direction:column;min-height:0}
+.fam{display:flex;align-items:center;padding:.2rem .4rem 1rem}
+.avatar{width:2.4rem;height:2.4rem;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#ffd2bb,#e98a67 70%,#d9714f);box-shadow:inset 0 -2px 4px rgba(0,0,0,.08)}
+.fam-name{margin-left:.7rem;font-weight:700;font-size:1.15rem;line-height:1.15}
+.nav-item{display:flex;align-items:center;width:100%;padding:.75rem .8rem;border-radius:1rem;font-size:1.2rem;margin-bottom:.25rem;color:var(--ink)}
+.nav-item svg{width:1.2rem;height:1.2rem;margin-right:.85rem;flex:none}
+.nav-item.on{background:var(--glass-3);font-weight:700;box-shadow:0 2px 8px rgba(120,60,90,.08)}
+.cal-head{margin:1.1rem .5rem .4rem;font-weight:700;color:var(--ink-2);font-size:1.05rem}
+.legend{overflow:hidden;flex:1;min-height:0}
+.legend-row{display:flex;align-items:center;padding:.22rem .6rem;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend-row.off{opacity:.38}
+.dot{width:.75rem;height:.75rem;border-radius:50%;flex:none;margin-right:.6rem}
+.settings-btn{background:var(--dark);color:#fff;border-radius:1rem;padding:1rem;font-weight:700;font-size:1.1rem;margin-top:.6rem}
+
+/* ---------- main ---------- */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;align-items:center;margin-bottom:.8rem}
+.pill{background:var(--glass-2);border:1px solid var(--line);border-radius:2.4rem;display:flex;align-items:center;justify-content:center}
+.wx-now{height:4.2rem;padding:0 1.3rem;font-size:2.1rem;font-weight:700;margin-right:1.2rem;flex:none}
+.wx-now svg{width:2.3rem;height:2.3rem;margin-right:.5rem}
+.titles{flex:1;min-width:0}
+.titles h1{margin:0;font-size:2.3rem;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.sub{color:var(--ink-2);font-size:1.05rem;margin-top:.15rem}
+.quote{font-style:italic;font-size:1.05rem;margin-top:.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quote span{font-style:normal;color:var(--ink-2)}
+.navbtns{display:flex;flex:none}
+.navbtns .pill{height:4.2rem;min-width:4.2rem;margin-left:.5rem;font-size:1.35rem;font-weight:600}
+.navbtns .wide{padding:0 1.4rem}
+.navbtns svg{width:1.4rem;height:1.4rem}
+
+.tiles{display:grid;grid-template-columns:1fr 1.6fr 1.05fr 1.05fr;grid-gap:.7rem;height:9.6rem;margin-bottom:.8rem;flex:none}
+.tile{background:var(--glass-2);border:1px solid var(--line);border-radius:var(--r);padding:.9rem 1rem;position:relative;overflow:hidden;box-sizing:border-box;min-width:0}
+.greet{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.3rem;line-height:1.25}
+.greet .avatar{margin-bottom:.4rem}
+.greet b{font-weight:700}
+.clock{padding:0;background:#dfe6ee}
+.clock svg.scene{position:absolute;left:0;top:0;width:100%;height:100%}
+.clock .time{position:absolute;left:0;right:0;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%);text-align:center;color:#fff;font-size:4.6rem;font-weight:500;letter-spacing:-.03em;text-shadow:0 2px 12px rgba(40,30,60,.35)}
+.clock .time small{font-size:1.6rem;margin-left:.15rem}
+.season{position:absolute;right:.8rem;top:.8rem;background:rgba(255,255,255,.85);border-radius:1rem;padding:.25rem .75rem;font-weight:700;font-size:1rem}
+.count{display:flex;flex-direction:column;justify-content:center}
+.count .big{display:flex;align-items:baseline;font-size:3.7rem;font-weight:800;line-height:1;letter-spacing:-.03em}
+.count .big .emoji{font-size:2.2rem;margin-right:.5rem}
+.count .big small{font-size:1.25rem;font-weight:600;color:var(--ink-2);margin-left:.3rem;letter-spacing:0}
+.count .what{font-size:1.2rem;font-weight:600;margin-top:.35rem;line-height:1.2;overflow:hidden;max-height:2.9rem}
+.plus{position:absolute;right:.8rem;top:.8rem;background:var(--dark);color:#fff;border-radius:1rem;padding:.15rem .55rem;font-weight:700;font-size:.95rem}
+.next .lbl{color:var(--ink-2);font-size:1.1rem}
+.next .what{font-weight:700;font-size:1.4rem;line-height:1.2;margin:.2rem 0;overflow:hidden;max-height:3.4rem}
+.next .when{color:var(--ink-2);font-size:1.1rem}
+
+.view{flex:1;min-height:0;position:relative}
+
+/* ---------- week ---------- */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-column-gap:.55rem;height:100%}
+.col{background:var(--glass);border:1px solid var(--line);border-radius:var(--r)}
+.col.today{background:rgba(255,255,255,.6);border:2px solid #e07a63}
+.colhead{padding:.65rem .7rem .3rem;position:relative;cursor:pointer}
+.colhead .dn{font-size:1.15rem;font-weight:600;color:var(--ink-2)}
+.colhead .num{font-size:1.75rem;font-weight:800;line-height:1.2}
+.colhead .num.circ{display:inline-block;background:var(--accent);color:#fff;border-radius:50%;width:2.3rem;height:2.3rem;line-height:2.3rem;text-align:center;font-size:1.35rem;margin-top:.1rem;border:2px solid #fff;box-shadow:0 0 0 1px #e07a63}
+.colwx{position:absolute;right:.6rem;top:.65rem;text-align:right;font-size:.95rem;color:var(--ink-2)}
+.colwx svg{width:1.4rem;height:1.4rem;display:block;margin:0 0 .1rem auto}
+.span{margin:.12rem .08rem;border-radius:.6rem;padding:.25rem .65rem;font-weight:600;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;position:relative;z-index:1}
+.list{padding:.25rem .4rem .4rem;overflow:hidden;min-height:0;position:relative}
+.past{opacity:.5}
+.chip{border-radius:var(--r-sm);padding:.35rem .55rem .4rem;margin-bottom:.4rem;cursor:pointer;overflow:hidden}
+.chip .t{font-size:1.05rem;display:flex;align-items:center;white-space:nowrap;opacity:.95}
+.chip .n{font-size:1.12rem;font-weight:600;line-height:1.2;overflow:hidden;max-height:2.7rem}
+.badge{background:var(--dark);color:#fff;border-radius:.7rem;padding:0 .4rem;font-weight:700;font-size:.9rem;margin-left:.35rem}
+.cdots{margin-left:.35rem;display:flex}
+.cdots i{display:block;width:.62rem;height:.62rem;border-radius:50%;border:1.5px solid #fff;margin-right:.15rem}
+.more{font-weight:600;color:var(--ink-2);padding:.15rem .4rem;font-size:1.05rem;cursor:pointer}
+
+/* ---------- day ---------- */
+.dayview{display:grid;grid-template-columns:minmax(0,1fr) 17rem;grid-gap:.7rem;height:100%}
+.panel{background:var(--glass-2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;position:relative;min-height:0}
+.tl{position:absolute;top:0;bottom:0;left:0;right:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tl-inner{position:relative;margin:.6rem 0}
+.hr{position:absolute;left:0;right:0;border-top:1px solid rgba(110,96,128,.15)}
+.hr span{position:absolute;left:.7rem;top:-.65rem;font-size:.9rem;color:var(--ink-2);background:transparent}
+.tev{position:absolute;border-radius:.7rem;padding:.3rem .55rem;overflow:hidden;box-sizing:border-box;cursor:pointer;border:1.5px solid rgba(255,255,255,.75)}
+.tev .n{font-weight:700;font-size:1.05rem;line-height:1.2}
+.tev .t{font-size:.92rem;opacity:.92}
+.nowline{position:absolute;left:3.6rem;right:0;border-top:2px solid var(--accent);z-index:3}
+.nowline:before{content:"";position:absolute;left:-.4rem;top:-.4rem;width:.7rem;height:.7rem;border-radius:50%;background:var(--accent)}
+.side-panel{padding:1rem;overflow-y:auto}
+.side-panel h3{margin:.2rem 0 .6rem;font-size:1.1rem;color:var(--ink-2)}
+.bigwx{display:flex;align-items:center;margin-bottom:1rem}
+.bigwx svg{width:3.4rem;height:3.4rem;margin-right:.8rem}
+.bigwx b{font-size:2rem}
+.bigwx span{color:var(--ink-2);display:block}
+.empty{color:var(--ink-2);font-size:1.05rem;padding:.4rem 0}
+
+/* ---------- month ---------- */
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(6,minmax(0,1fr));grid-gap:.4rem;height:100%}
+.mhead{text-align:center;font-weight:600;color:var(--ink-2);font-size:1rem;padding-bottom:.1rem}
+.mcell{background:var(--glass);border:1px solid var(--line);border-radius:.9rem;padding:.3rem .35rem;overflow:hidden;cursor:pointer;min-height:0;display:flex;flex-direction:column}
+.mcell.other{opacity:.45}
+.mcell.today{background:rgba(255,255,255,.62);border:2px solid #e07a63}
+.mnum{font-weight:700;font-size:1rem;margin:0 0 .15rem .2rem}
+.mnum.circ{display:inline-block;background:var(--accent);color:#fff;border-radius:1rem;padding:0 .45rem;margin-left:0;align-self:flex-start}
+.mlist{flex:1;min-height:0;overflow:hidden}
+.mi{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.05rem .3rem;border-radius:.4rem;margin-bottom:.12rem;display:flex;align-items:center}
+.mi .dot{width:.5rem;height:.5rem;margin-right:.3rem}
+.mi.bar{font-weight:600}
+.mlist .more{font-size:.85rem;padding:0 .3rem}
+
+/* ---------- agenda ---------- */
+.agenda{position:absolute;top:0;bottom:0;left:0;right:0;overflow-y:auto;padding:.3rem 1.1rem 1rem;-webkit-overflow-scrolling:touch}
+.aday{display:flex;padding:.8rem 0;border-bottom:1px solid rgba(110,96,128,.13)}
+.aday .d{width:7.5rem;flex:none}
+.aday .d b{display:block;font-size:1.9rem;line-height:1}
+.aday .d span{color:var(--ink-2);font-size:1.05rem}
+.aday.today .d b{color:var(--accent)}
+.aev{display:flex;align-items:center;padding:.4rem .5rem;border-radius:.8rem;cursor:pointer}
+.aev .bar{width:.35rem;align-self:stretch;border-radius:.2rem;margin-right:.8rem;flex:none}
+.aev .tm{width:11rem;flex:none;white-space:nowrap;color:var(--ink-2);font-size:1.05rem}
+.aev .ti{font-weight:600;font-size:1.15rem}
+.aev .lo{color:var(--ink-2);font-size:.95rem}
+
+/* ---------- lists ---------- */
+.lists{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));grid-gap:.7rem;height:100%;overflow-y:auto;align-content:start}
+.tlist{background:var(--glass-2);border:1px solid var(--line);border-radius:var(--r);padding:1rem}
+.tlist h3{margin:0 0 .6rem;font-size:1.3rem}
+.task{display:flex;align-items:center;padding:.55rem .2rem;font-size:1.15rem;cursor:pointer;border-bottom:1px solid rgba(110,96,128,.1)}
+.task .box{width:1.45rem;height:1.45rem;border-radius:50%;border:2px solid var(--ink-3);margin-right:.75rem;flex:none;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.task.done{color:var(--ink-3);text-decoration:line-through}
+.task.done .box{background:#3f9a5e;border-color:#3f9a5e}
+.task.done .box:after{content:"";width:.35rem;height:.65rem;border:solid #fff;border-width:0 2.5px 2.5px 0;-webkit-transform:rotate(45deg) translate(-1px,-1px);transform:rotate(45deg) translate(-1px,-1px)}
+.task .due{margin-left:auto;font-size:.9rem;color:var(--ink-2);text-decoration:none}
+
+/* ---------- modal / toast / dim ---------- */
+.modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(36,26,56,.35);display:flex;align-items:center;justify-content:center;z-index:20}
+.sheet{background:#fff;border-radius:1.4rem;width:34rem;max-width:90vw;max-height:84vh;overflow-y:auto;padding:1.4rem 1.6rem;box-shadow:0 20px 60px rgba(36,26,56,.3);box-sizing:border-box}
+.sheet h2{margin:0 0 .3rem;font-size:1.7rem}
+.sheet .meta{color:var(--ink-2);font-size:1.1rem;margin:.25rem 0}
+.sheet .desc{white-space:pre-wrap;margin-top:.8rem;font-size:1.05rem;line-height:1.4}
+.sheet .colorbar{height:.45rem;border-radius:.3rem;margin-bottom:1rem}
+.sheet .close{float:right;font-size:1.1rem;font-weight:700;background:#f1ecf4;border-radius:1rem;padding:.5rem 1rem}
+.srow{display:flex;align-items:center;padding:.65rem 0;border-bottom:1px solid #f0ebf3;font-size:1.1rem}
+.srow .lab{flex:1}
+.toggle{width:3.2rem;height:1.8rem;border-radius:1rem;background:#d9d2df;position:relative;flex:none}
+.toggle:after{content:"";position:absolute;top:.2rem;left:.2rem;width:1.4rem;height:1.4rem;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on{background:#3f9a5e}
+.toggle.on:after{left:1.6rem}
+.sbtns{display:flex;margin-top:1rem}
+.sbtn{background:var(--dark);color:#fff;border-radius:1rem;padding:.75rem 1.2rem;font-weight:700;margin-right:.6rem}
+.sbtn.alt{background:#f1ecf4;color:var(--ink)}
+.small{color:var(--ink-2);font-size:.95rem;margin-top:.8rem}
+.toast{position:fixed;bottom:1.2rem;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:var(--dark);color:#fff;padding:.7rem 1.2rem;border-radius:1rem;font-size:1rem;z-index:30;max-width:80vw}
+.dim{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;pointer-events:none;z-index:40;opacity:0;transition:opacity 2s}
+.loading{position:absolute;top:50%;left:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);color:var(--ink-2);font-size:1.2rem}
+
+@-webkit-keyframes fall{from{-webkit-transform:translateY(-20px)}to{-webkit-transform:translateY(140px)}}
+@keyframes fall{from{transform:translateY(-20px)}to{transform:translateY(140px)}}
+.flake{-webkit-animation:fall linear infinite;animation:fall linear infinite}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="fam"><div class="avatar"></div><div class="fam-name" id="famName">Family</div></div>
+    <nav id="nav"></nav>
+    <div class="cal-head">Calendars</div>
+    <div class="legend" id="legend"></div>
+    <button class="settings-btn" id="settingsBtn">Settings</button>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="pill wx-now" id="wxNow"></div>
+      <div class="titles">
+        <h1 id="title"></h1>
+        <div class="sub" id="range"></div>
+        <div class="quote" id="quote"></div>
+      </div>
+      <div class="navbtns" id="navbtns">
+        <button class="pill" id="prev" aria-label="Previous"></button>
+        <button class="pill wide" id="todayBtn">Today</button>
+        <button class="pill" id="next" aria-label="Next"></button>
+      </div>
+    </header>
+    <section class="tiles">
+      <div class="tile greet" id="greet"></div>
+      <div class="tile clock" id="clock"></div>
+      <div class="tile count" id="count"></div>
+      <div class="tile next" id="upnext"></div>
+    </section>
+    <section class="view" id="view"></section>
+  </div>
+</div>
+<div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast hidden" id="toast"></div>
+<div class="dim" id="dim"></div>
+
+<script>
+(function () {
+'use strict';
+
+/* =================================================================== setup */
+var DAY = 864e5, MIN = 6e4;
+var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+var DAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+var REFRESH_MS = 5 * MIN, IDLE_RESET_MS = 3 * MIN;
+
+function store(k, v) {
+  try {
+    if (arguments.length === 1) { var s = localStorage.getItem('fc.' + k); return s ? JSON.parse(s) : null; }
+    localStorage.setItem('fc.' + k, JSON.stringify(v));
+  } catch (e) { return null; }
+}
+
+// Connection: ?api=<apps script /exec url>&key=<access key>, remembered after first load.
+var params = {};
+location.search.replace(/^\?/, '').split('&').forEach(function (p) {
+  if (!p) return; var i = p.indexOf('=');
+  params[decodeURIComponent(i < 0 ? p : p.slice(0, i))] = i < 0 ? '' : decodeURIComponent(p.slice(i + 1));
+});
+var conn = store('conn') || {};
+if (params.api) { conn = { api: params.api, key: params.key || '' }; store('conn', conn); }
+var DEMO = params.demo === '1' || !conn.api;
+
+var settings = store('settings') || {};
+function setDefault(k, v) { if (settings[k] === undefined) settings[k] = v; }
+setDefault('hidden', {}); setDefault('weekStart', 0); setDefault('h24', false);
+setDefault('dim', true); setDefault('dimFrom', 22); setDefault('dimTo', 6); setDefault('defaultView', 'week');
+function saveSettings() { store('settings', settings); }
+
+var state = {
+  view: settings.defaultView, focus: today(),
+  events: {}, loaded: [], calendars: [], calMap: {}, weather: null, countdowns: [],
+  familyName: 'Family', tasksEnabled: true, lists: null, lastSync: 0, lastTouch: Date.now(), dayKey: dayKey(new Date()),
+};
+
+/* =================================================================== dates */
+function today() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function sod(t) { var d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function addMonths(d, n) { return new Date(d.getFullYear(), d.getMonth() + n, 1); }
+function sow(d) { return addDays(d, -((d.getDay() - settings.weekStart + 7) % 7)); }
+function dayDiff(a, b) { return Math.round((sod(b) - sod(a)) / DAY); }
+function sameDay(a, b) { return dayDiff(a, b) === 0; }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function monthGrid(d) { return sow(new Date(d.getFullYear(), d.getMonth(), 1)); }
+function shortDate(d) { return MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate(); }
+function fmtTime(t, long) {
+  var d = new Date(t), h = d.getHours(), m = d.getMinutes();
+  if (settings.h24) return pad(h) + ':' + pad(m);
+  var ap = h < 12 ? (long ? ' am' : 'a') : (long ? ' pm' : 'p');
+  h = h % 12 || 12;
+  return h + (m ? ':' + pad(m) : (long ? ':00' : '')) + ap;
+}
+function rel(ms) {
+  var m = Math.round(ms / MIN);
+  if (m < 1) return 'now';
+  if (m < 60) return m + ' min';
+  var h = Math.floor(m / 60), r = m % 60;
+  return h + ' hr' + (r ? ' ' + r + ' min' : '');
+}
+
+/* =================================================================== utils */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function textOn(hex) {
+  var h = (hex || '#888').replace('#', '');
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 170 ? '#2b1f3f' : '#fff';
+}
+function toast(msg, ms) {
+  var t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toast.h); toast.h = setTimeout(function () { t.classList.add('hidden'); }, ms || 4000);
+}
+
+/* =================================================================== icons */
+var I = {
+  day: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  week: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 4v16"/></svg>',
+  month: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  agenda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
+  lists: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+};
+function wxKind(code) {
+  if (code == null) return 'cloud';
+  if (code === 0) return 'sun';
+  if (code <= 2) return 'partly';
+  if (code === 3) return 'cloud';
+  if (code === 45 || code === 48) return 'fog';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+  if (code >= 95) return 'storm';
+  return 'rain';
+}
+function wxIcon(code) {
+  var k = wxKind(code);
+  var cloud = '<path d="M7 18h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 7 18z" fill="#2b1f3f"/>';
+  var cloudLight = '<path d="M8 19h9a3.6 3.6 0 0 0 .4-7.2 5 5 0 0 0-9.6 1.4A2.9 2.9 0 0 0 8 19z" fill="#2b1f3f"/>';
+  var sunC = '<circle cx="12" cy="12" r="4.5" fill="#2b1f3f"/><g stroke="#2b1f3f" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g>';
+  var body;
+  if (k === 'sun') body = sunC;
+  else if (k === 'partly') body = '<circle cx="9" cy="8" r="3.5" fill="#2b1f3f"/><g stroke="#2b1f3f" stroke-width="1.8" stroke-linecap="round"><path d="M9 1.8v1.4M2.8 8h1.4M4.6 3.6l1 1M13.4 3.6l-1 1"/></g>' + cloudLight;
+  else if (k === 'cloud') body = cloud;
+  else if (k === 'fog') body = '<g stroke="#2b1f3f" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M3 13h18M5 17h14"/></g>';
+  else if (k === 'snow') body = '<path d="M7 14h10a3.6 3.6 0 0 0 .4-7.2 5 5 0 0 0-9.6 1.4A2.9 2.9 0 0 0 7 14z" fill="#2b1f3f"/><g fill="#2b1f3f"><circle cx="8" cy="18" r="1.3"/><circle cx="12" cy="20" r="1.3"/><circle cx="16" cy="18" r="1.3"/><circle cx="10" cy="22.5" r="1"/><circle cx="14" cy="22.5" r="1"/></g>';
+  else if (k === 'storm') body = '<path d="M7 14h10a3.6 3.6 0 0 0 .4-7.2 5 5 0 0 0-9.6 1.4A2.9 2.9 0 0 0 7 14z" fill="#2b1f3f"/><path d="M12.5 15l-2.5 4h3l-2 4" stroke="#2b1f3f" stroke-width="1.8" fill="none" stroke-linejoin="round"/>';
+  else body = '<path d="M7 14h10a3.6 3.6 0 0 0 .4-7.2 5 5 0 0 0-9.6 1.4A2.9 2.9 0 0 0 7 14z" fill="#2b1f3f"/><g stroke="#2b1f3f" stroke-width="1.8" stroke-linecap="round"><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/></g>';
+  return '<svg viewBox="0 0 24 24">' + body + '</svg>';
+}
+
+/* =================================================================== season scene */
+function season(d) {
+  var m = d.getMonth();
+  return m === 11 || m <= 1 ? 'Winter' : m <= 4 ? 'Spring' : m <= 7 ? 'Summer' : 'Fall';
+}
+function sceneSvg(s, wxCode, night) {
+  var P = {
+    Winter: { sky: ['#c9d3df', '#eef1f5'], ground: '#f7f8fb', hill: '#e6eaf0', tree: 'bare', leaf: '#ffffff' },
+    Spring: { sky: ['#a9d4f5', '#e7f4ff'], ground: '#9fd38a', hill: '#bfe3a8', tree: 'blossom', leaf: '#f6b6cf' },
+    Summer: { sky: ['#7ec3f2', '#d7eeff'], ground: '#7cc46a', hill: '#9ad386', tree: 'full', leaf: '#4f9e4a' },
+    Fall:   { sky: ['#f3d3b6', '#fbeee0'], ground: '#e9c48f', hill: '#efd3a8', tree: 'full', leaf: '#e0793c' },
+  }[s];
+  var kind = wxKind(wxCode);
+  if (kind === 'snow') { P.ground = '#f7f8fb'; P.hill = '#e6eaf0'; if (s === 'Fall') P.tree = 'bare'; }
+  var sky0 = night ? '#2f3a5c' : P.sky[0], sky1 = night ? '#5a6690' : P.sky[1];
+  var o = '<svg class="scene" viewBox="0 0 320 130" preserveAspectRatio="xMidYMax slice">' +
+    '<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky0 + '"/><stop offset="1" stop-color="' + sky1 + '"/></linearGradient></defs>' +
+    '<rect width="320" height="130" fill="url(#sk)"/>';
+  if (night) o += '<circle cx="260" cy="26" r="11" fill="#f4f1de"/><circle cx="265" cy="22" r="10" fill="' + sky0 + '"/>';
+  else if (kind === 'sun' || kind === 'partly') o += '<circle cx="262" cy="30" r="14" fill="#ffd66b" opacity=".95"/>';
+  if (kind === 'cloud' || kind === 'partly' || kind === 'rain' || kind === 'storm')
+    o += '<g fill="#fff" opacity=".8"><ellipse cx="90" cy="28" rx="26" ry="9"/><ellipse cx="110" cy="22" rx="16" ry="10"/><ellipse cx="210" cy="40" rx="22" ry="7"/></g>';
+  o += '<path d="M0 100 Q80 80 170 96 T320 92 V130 H0z" fill="' + P.hill + '"/>' +
+    '<path d="M0 110 Q120 98 220 108 T320 106 V130 H0z" fill="' + P.ground + '"/>';
+  // house
+  o += '<g transform="translate(196 76)"><rect x="0" y="16" width="40" height="26" fill="#a5553a"/>' +
+    '<path d="M-5 18 L20 0 L45 18z" fill="' + (kind === 'snow' || s === 'Winter' ? '#ffffff' : '#7b3b2c') + '"/>' +
+    '<rect x="30" y="2" width="5" height="10" fill="#6c3326"/>' +
+    '<rect x="7" y="24" width="8" height="8" fill="' + (night ? '#ffd88a' : '#f5e7c8') + '"/><rect x="25" y="26" width="8" height="16" fill="#5c2a1f"/></g>';
+  // trees
+  function tree(x, y, sc) {
+    var g = '<g transform="translate(' + x + ' ' + y + ') scale(' + sc + ')">';
+    if (P.tree === 'bare') {
+      g += '<g stroke="#6b5a55" stroke-width="2" stroke-linecap="round" fill="none"><path d="M0 0 V-34 M0 -14 L-10 -26 M0 -20 L9 -30 M0 -28 L-6 -38 M0 -28 L6 -38"/></g>';
+    } else {
+      g += '<rect x="-2" y="-14" width="4" height="14" fill="#6b4a3a"/><circle cx="0" cy="-24" r="13" fill="' + P.leaf + '"/><circle cx="-7" cy="-18" r="8" fill="' + P.leaf + '"/><circle cx="7" cy="-18" r="8" fill="' + P.leaf + '"/>';
+    }
+    return g + '</g>';
+  }
+  o += tree(40, 112, 1) + tree(70, 108, .8) + tree(258, 110, .9) + tree(290, 112, 1.05) + tree(140, 106, .7);
+  if (s === 'Winter' || s === 'Fall') o += '<g transform="translate(116 110)"><path d="M0 0 L8 -22 L16 0z" fill="#3f7a52"/><path d="M2 -8 L8 -28 L14 -8z" fill="#4a8a5e"/></g>';
+  // precipitation
+  if (kind === 'snow' || kind === 'rain' || kind === 'storm') {
+    for (var i = 0; i < 26; i++) {
+      var x = (i * 47) % 320, dl = -((i * 0.37) % 4).toFixed(2), du = (3 + (i % 5) * 0.6).toFixed(1);
+      o += kind === 'snow'
+        ? '<circle class="flake" cx="' + x + '" cy="' + ((i * 13) % 20) + '" r="' + (1 + (i % 3) * 0.6) + '" fill="#fff" style="animation-duration:' + du + 's;animation-delay:' + dl + 's;-webkit-animation-duration:' + du + 's;-webkit-animation-delay:' + dl + 's"/>'
+        : '<rect class="flake" x="' + x + '" y="0" width="1.2" height="7" fill="#7f97c4" opacity=".7" style="animation-duration:' + (du / 3).toFixed(2) + 's;animation-delay:' + dl + 's;-webkit-animation-duration:' + (du / 3).toFixed(2) + 's;-webkit-animation-delay:' + dl + 's"/>';
+    }
+  }
+  return o + '</svg>';
+}
+
+/* =================================================================== quotes */
+var QUOTES = [
+  ['Dream big and dare to fail.', 'Norman Vaughan'], ['Act as if what you do makes a difference. It does.', 'William James'],
+  ['The best way out is always through.', 'Robert Frost'], ['Well done is better than well said.', 'Benjamin Franklin'],
+  ['Little by little, one travels far.', 'J.R.R. Tolkien'], ['Do what you can, with what you have, where you are.', 'Theodore Roosevelt'],
+  ['Happiness is not something ready made. It comes from your own actions.', 'Dalai Lama'], ['Be kind, for everyone you meet is fighting a hard battle.', 'Ian Maclaren'],
+  ['It always seems impossible until it is done.', 'Nelson Mandela'], ['Start where you are. Use what you have. Do what you can.', 'Arthur Ashe'],
+  ['Kindness is the language which the deaf can hear and the blind can see.', 'Mark Twain'], ['The secret of getting ahead is getting started.', 'Mark Twain'],
+  ['What we do in life echoes in eternity.', 'Marcus Aurelius'], ['Not all those who wander are lost.', 'J.R.R. Tolkien'],
+  ['You miss 100% of the shots you don’t take.', 'Wayne Gretzky'], ['Alone we can do so little; together we can do so much.', 'Helen Keller'],
+  ['In the middle of difficulty lies opportunity.', 'Albert Einstein'], ['If you want to go far, go together.', 'African proverb'],
+  ['Every day may not be good, but there is something good in every day.', 'Alice Morse Earle'], ['Keep your face always toward the sunshine.', 'Walt Whitman'],
+  ['Whatever you are, be a good one.', 'Abraham Lincoln'], ['The more that you read, the more things you will know.', 'Dr. Seuss'],
+  ['Believe you can and you’re halfway there.', 'Theodore Roosevelt'], ['Wherever you go, go with all your heart.', 'Confucius'],
+  ['Courage doesn’t always roar.', 'Mary Anne Radmacher'], ['Fall seven times, stand up eight.', 'Japanese proverb'],
+  ['Do small things with great love.', 'Mother Teresa'], ['A journey of a thousand miles begins with a single step.', 'Lao Tzu'],
+];
+
+/* =================================================================== data */
+function covered(s, e) {
+  for (var i = 0; i < state.loaded.length; i++) if (state.loaded[i][0] <= s && e <= state.loaded[i][1]) return true;
+  return false;
+}
+function fetchRange(d) {
+  var s = monthGrid(d), e = addDays(s, 42), e2 = addDays(d, 15);
+  return [s.getTime(), Math.max(e.getTime(), e2.getTime())];
+}
+function viewRange() {
+  var f = state.focus;
+  if (state.view === 'day') return [f.getTime(), addDays(f, 1).getTime()];
+  if (state.view === 'week') { var w = sow(f); return [w.getTime(), addDays(w, 7).getTime()]; }
+  if (state.view === 'month') { var m = monthGrid(f); return [m.getTime(), addDays(m, 42).getTime()]; }
+  if (state.view === 'agenda') return [f.getTime(), addDays(f, 14).getTime()];
+  return null;
+}
+
+function api(params, cb) {
+  if (DEMO) { setTimeout(function () { try { cb(null, MOCK[params.action](params)); } catch (e) { cb(e); } }, 120); return; }
+  params.key = conn.key;
+  var req;
+  if (params.action === 'toggleTask') {
+    req = fetch(conn.api, { method: 'POST', body: JSON.stringify(params) }); // text/plain: no CORS preflight
+  } else {
+    var q = Object.keys(params).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+    req = fetch(conn.api + (conn.api.indexOf('?') < 0 ? '?' : '&') + q);
+  }
+  req.then(function (r) { return r.json(); })
+    .then(function (j) { if (j.ok) cb(null, j.data); else cb(new Error(j.error || 'Request failed')); })
+    .catch(function (e) { cb(e); });
+}
+
+function applyData(d, range, persist) {
+  // drop events overlapping the refreshed range, then add the fresh ones
+  var ev = state.events;
+  Object.keys(ev).forEach(function (k) { if (ev[k].start < range[1] && ev[k].end > range[0]) delete ev[k]; });
+  d.events.forEach(function (e) { ev[e.id] = e; });
+  state.loaded.push(range);
+  state.calendars = d.calendars || [];
+  state.calMap = {}; state.calendars.forEach(function (c) { state.calMap[c.id] = c; });
+  if (d.weather) state.weather = d.weather;
+  state.countdowns = d.countdowns || [];
+  state.familyName = d.familyName || state.familyName;
+  state.tasksEnabled = d.tasksEnabled !== false;
+  state.lastSync = Date.now();
+  if (persist) store('cache', { d: d, range: range });
+}
+
+function load(range, persist, done) {
+  api({ action: 'data', start: range[0], end: range[1] }, function (err, d) {
+    if (err) { toast('Couldn’t reach Google Calendar — showing saved data. (' + err.message + ')', 6000); if (done) done(err); return; }
+    applyData(d, range, persist);
+    renderAll();
+    if (done) done();
+  });
+}
+
+function refreshAll() {
+  state.events = {}; state.loaded = [];
+  var home = fetchRange(today());
+  load(home, true, function () {
+    var vr = viewRange();
+    if (vr && !covered(vr[0], vr[1])) load(fetchRange(state.focus), false);
+  });
+  if (state.view === 'lists') loadLists();
+}
+
+function ensureView() {
+  var vr = viewRange();
+  if (vr && !covered(vr[0], vr[1])) {
+    $('view').innerHTML = '<div class="loading">Loading…</div>';
+    load(fetchRange(state.focus), false);
+    return false;
+  }
+  return true;
+}
+
+/* =================================================================== event helpers */
+function visible(e) {
+  for (var i = 0; i < e.cals.length; i++) if (!settings.hidden[e.cals[i]]) return true;
+  return false;
+}
+function colorOf(e) {
+  if (e.color) return e.color;
+  for (var i = 0; i < e.cals.length; i++) if (!settings.hidden[e.cals[i]] && state.calMap[e.cals[i]]) return state.calMap[e.cals[i]].color;
+  return '#8a7fa0';
+}
+function isSpan(e) { return e.allDay || e.end - e.start >= DAY; }
+function allEvents() {
+  var out = [];
+  for (var k in state.events) if (visible(state.events[k])) out.push(state.events[k]);
+  return out.sort(function (a, b) { return a.start - b.start || (b.end - b.start) - (a.end - a.start); });
+}
+function eventsInRange(s, e) { return allEvents().filter(function (x) { return x.start < e && x.end > s; }); }
+function timedOn(day) {
+  var s = day.getTime(), e = addDays(day, 1).getTime();
+  return eventsInRange(s, e).filter(function (x) { return !isSpan(x); });
+}
+function spansIn(s, e) { return eventsInRange(s, e).filter(isSpan); }
+function chipStyle(e) { var c = colorOf(e); return 'background:' + c + ';color:' + textOn(c); }
+function calDots(e) {
+  if (e.cals.length < 2) return '';
+  return '<span class="cdots">' + e.cals.map(function (id) { var c = state.calMap[id]; return c ? '<i style="background:' + c.color + '"></i>' : ''; }).join('') + '</span>';
+}
+function badge(e) {
+  var now = Date.now();
+  if (now >= e.start && now < e.end) return '<span class="badge">now</span>';
+  var d = e.start - now;
+  if (d > 0 && d <= 60 * MIN) return '<span class="badge">' + Math.max(1, Math.round(d / MIN)) + 'm</span>';
+  return '';
+}
+
+/* =================================================================== render: chrome */
+var VIEWS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['agenda', 'Agenda'], ['lists', 'Lists']];
+function renderNav() {
+  $('nav').innerHTML = VIEWS.filter(function (v) { return v[0] !== 'lists' || state.tasksEnabled; }).map(function (v) {
+    return '<button class="nav-item' + (state.view === v[0] ? ' on' : '') + '" data-view="' + v[0] + '">' + I[v[0]] + v[1] + '</button>';
+  }).join('');
+  $('prev').innerHTML = I.prev; $('next').innerHTML = I.next;
+  $('navbtns').style.visibility = state.view === 'lists' ? 'hidden' : 'visible';
+}
+function renderLegend() {
+  $('famName').textContent = state.familyName;
+  $('legend').innerHTML = state.calendars.map(function (c) {
+    return '<div class="legend-row' + (settings.hidden[c.id] ? ' off' : '') + '" data-cal="' + esc(c.id) + '"><span class="dot" style="background:' + c.color + '"></span>' + esc(c.name) + '</div>';
+  }).join('');
+}
+function renderHeader() {
+  var t = today(), f = state.focus;
+  $('title').textContent = DAYS[t.getDay()] + ', ' + MONTHS[t.getMonth()] + ' ' + t.getDate();
+  var r = '';
+  if (state.view === 'day') { var dd = dayDiff(t, f); r = (dd === 0 ? 'Today' : dd === 1 ? 'Tomorrow' : dd === -1 ? 'Yesterday' : DAYS_LONG[f.getDay()]) + ' · ' + shortDate(f); }
+  else if (state.view === 'week') { var w = sow(f); r = shortDate(w) + ' – ' + shortDate(addDays(w, 6)); }
+  else if (state.view === 'month') r = MONTHS[f.getMonth()] + ' ' + f.getFullYear();
+  else if (state.view === 'agenda') r = shortDate(f) + ' – ' + shortDate(addDays(f, 13));
+  else r = 'Lists';
+  $('range').textContent = r;
+  var doy = dayDiff(new Date(t.getFullYear(), 0, 1), t), q = QUOTES[doy % QUOTES.length];
+  $('quote').innerHTML = '“' + esc(q[0]) + '” <span>— ' + esc(q[1]) + '</span>';
+  var w2 = state.weather && state.weather.current;
+  $('wxNow').innerHTML = w2 ? wxIcon(w2.code) + w2.temp + '°' : wxIcon(null) + '–';
+}
+function renderTiles() {
+  var now = new Date(), h = now.getHours();
+  var part = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  $('greet').innerHTML = '<div class="avatar"></div><div>' + part + ',</div><b>' + esc(state.familyName) + '</b>';
+
+  var w = state.weather && state.weather.current, s = season(now);
+  var tm = settings.h24 ? pad(h) + ':' + pad(now.getMinutes()) : (h % 12 || 12) + ':' + pad(now.getMinutes());
+  var key = s + '|' + (w ? w.code : '') + '|' + (w && w.isDay === 0 ? 'n' : 'd');
+  if ($('clock').getAttribute('data-k') !== key) {
+    $('clock').setAttribute('data-k', key);
+    $('clock').innerHTML = sceneSvg(s, w ? w.code : null, w && w.isDay === 0) + '<div class="season">' + s + '</div><div class="time" id="clockTime"></div>';
+  }
+  $('clockTime').innerHTML = tm + (settings.h24 ? '' : '<small>' + (h < 12 ? 'am' : 'pm') + '</small>');
+
+  // countdown
+  var t0 = today(), up = state.countdowns.filter(function (c) { return sod(c.start) >= t0; });
+  if (up.length) {
+    var c = up[0], days = dayDiff(t0, new Date(c.start));
+    var more = up.filter(function (x, i) { return i > 0 && dayDiff(t0, new Date(x.start)) <= 60; }).length;
+    var emoji = c.kind === 'birthday' ? '🎂' : '🎉';
+    $('count').innerHTML = (more ? '<div class="plus">+' + more + '</div>' : '') +
+      (days === 0 ? '<div class="big"><span class="emoji">' + emoji + '</span>Today!</div><div class="what">' + esc(c.title) + '</div>'
+        : '<div class="big"><span class="emoji">' + emoji + '</span>' + days + '<small>' + (days === 1 ? 'day' : 'days') + '</small></div><div class="what">to ' + esc(c.title) + '</div>');
+  } else {
+    $('count').innerHTML = '<div class="big"><span class="emoji">🎉</span></div><div class="what">No countdowns yet</div>';
+  }
+
+  // up next
+  var nowMs = Date.now();
+  var nxt = allEvents().filter(function (e) { return !e.allDay && e.start > nowMs; })[0];
+  if (nxt) {
+    var dd = dayDiff(t0, new Date(nxt.start));
+    var when = dd === 0 ? 'in ' + rel(nxt.start - nowMs) : (dd === 1 ? 'tomorrow' : DAYS_LONG[new Date(nxt.start).getDay()]) + ' at ' + fmtTime(nxt.start, true);
+    $('upnext').innerHTML = '<div class="lbl">Up next</div><div class="what">' + esc(nxt.title) + '</div><div class="when">' + when + '</div>';
+    $('upnext').setAttribute('data-ev', nxt.id);
+  } else {
+    $('upnext').innerHTML = '<div class="lbl">Up next</div><div class="what">Nothing scheduled</div>';
+    $('upnext').removeAttribute('data-ev');
+  }
+}
+
+/* =================================================================== render: views */
+function clampLists(root, sel) {
+  var lists = root.querySelectorAll(sel);
+  for (var i = 0; i < lists.length; i++) {
+    var list = lists[i], max = list.clientHeight;
+    if (list.scrollHeight <= max + 1) continue;
+    var items = list.querySelectorAll('[data-ev]');
+    var more = document.createElement('div');
+    more.className = 'more'; more.setAttribute('data-day', list.getAttribute('data-day'));
+    list.appendChild(more);
+    var hidden = 0;
+    for (var j = items.length - 1; j >= 0 && list.scrollHeight > max + 1; j--) {
+      items[j].style.display = 'none'; hidden++; more.textContent = '+' + hidden + ' more';
+    }
+  }
+}
+
+function dayHeadWx(d) {
+  var w = state.weather && state.weather.daily && state.weather.daily[dayKey(d)];
+  if (!w || d < today()) return '';
+  return '<div class="colwx">' + wxIcon(w.code) + w.max + '°</div>';
+}
+
+function renderWeek() {
+  var ws = sow(state.focus), we = addDays(ws, 7), t = today(), html = '';
+  // lay out spanning events into lanes
+  var spans = spansIn(ws.getTime(), we.getTime()), lanes = [], placed = [];
+  spans.forEach(function (e) {
+    var a = Math.max(0, dayDiff(ws, new Date(e.start)));
+    var endD = new Date(e.end), b = dayDiff(ws, endD);
+    if (endD.getHours() || endD.getMinutes()) b += 1; // timed span ending mid-day
+    b = Math.min(7, Math.max(a + 1, b));
+    var l = 0; while (lanes[l] !== undefined && lanes[l] > a) l++;
+    if (l > 3) return;
+    lanes[l] = b; placed.push({ e: e, a: a, b: b, l: l });
+  });
+  var L = lanes.length;
+  html += '<div class="week" style="grid-template-rows:auto' + (L ? ' repeat(' + L + ',2.05rem)' : '') + ' minmax(0,1fr)">';
+  for (var i = 0; i < 7; i++) {
+    var d = addDays(ws, i), isT = sameDay(d, t), past = d < t;
+    html += '<div class="col' + (isT ? ' today' : '') + '" style="grid-column:' + (i + 1) + ';grid-row:1/-1"></div>';
+    html += '<div class="colhead' + (past ? ' past' : '') + '" data-day="' + d.getTime() + '" style="grid-column:' + (i + 1) + ';grid-row:1">' +
+      '<div class="dn">' + DAYS[d.getDay()] + '</div><div class="num' + (isT ? ' circ' : '') + '">' + d.getDate() + '</div>' + dayHeadWx(d) + '</div>';
+    var items = timedOn(d).map(function (e) {
+      return '<div class="chip" data-ev="' + esc(e.id) + '" style="' + chipStyle(e) + '"><div class="t">' + fmtTime(e.start) + badge(e) + calDots(e) + '</div><div class="n">' + esc(e.title) + '</div></div>';
+    }).join('');
+    html += '<div class="list' + (past ? ' past' : '') + '" data-day="' + d.getTime() + '" style="grid-column:' + (i + 1) + ';grid-row:' + (L + 2) + '">' + items + '</div>';
+  }
+  placed.forEach(function (p) {
+    var pastSpan = p.e.end <= t.getTime();
+    html += '<div class="span' + (pastSpan ? ' past' : '') + '" data-ev="' + esc(p.e.id) + '" style="grid-column:' + (p.a + 1) + '/' + (p.b + 1) + ';grid-row:' + (p.l + 2) + ';' + chipStyle(p.e) + '">' + esc(p.e.title) + '</div>';
+  });
+  $('view').innerHTML = html + '</div>';
+  clampLists($('view'), '.list');
+}
+
+function renderDay() {
+  var d = state.focus, s = d.getTime(), e = addDays(d, 1).getTime(), H = 3.6; // rem per hour
+  var timed = timedOn(d), spans = spansIn(s, e);
+  var startH = 7, endH = 21;
+  timed.forEach(function (x) {
+    startH = Math.min(startH, Math.max(0, new Date(Math.max(x.start, s)).getHours()));
+    var en = Math.min(x.end, e); endH = Math.max(endH, en >= e ? 24 : Math.ceil((en - s) / 36e5));
+  });
+  var html = '<div class="dayview"><div class="panel"><div class="tl" id="tl"><div class="tl-inner" style="height:' + ((endH - startH) * H) + 'rem">';
+  for (var h = startH; h <= endH; h++) {
+    var lab = settings.h24 ? pad(h % 24) + ':00' : ((h % 12) || 12) + (h % 24 < 12 ? ' am' : ' pm');
+    html += '<div class="hr" style="top:' + ((h - startH) * H) + 'rem"><span>' + (h < 24 ? lab : '') + '</span></div>';
+  }
+  // overlap columns
+  var items = timed.map(function (x) { return { ev: x, s: Math.max(x.start, s), e: Math.min(x.end, e) }; });
+  var cl = null, clEnd = 0;
+  items.forEach(function (it) {
+    if (!cl || it.s >= clEnd) { cl = { cols: [], items: [] }; clEnd = 0; }
+    var c = 0; while (c < cl.cols.length && cl.cols[c] > it.s) c++;
+    cl.cols[c] = it.e; it.col = c; it.cl = cl; cl.items.push(it); clEnd = Math.max(clEnd, it.e);
+  });
+  items.forEach(function (it) {
+    var n = it.cl.cols.length, top = ((it.s - s) / 36e5 - startH) * H, ht = Math.max(1.6, (it.e - it.s) / 36e5 * H - .15);
+    html += '<div class="tev" data-ev="' + esc(it.ev.id) + '" style="top:' + top + 'rem;height:' + ht + 'rem;left:calc(4.2rem + (100% - 4.8rem) * ' + (it.col / n) + ');width:calc((100% - 4.8rem) * ' + (1 / n) + ' - .25rem);' + chipStyle(it.ev) + '">' +
+      '<div class="n">' + esc(it.ev.title) + '</div><div class="t">' + fmtTime(it.ev.start) + ' – ' + fmtTime(it.ev.end) + (it.ev.location ? ' · ' + esc(it.ev.location) : '') + '</div></div>';
+  });
+  var now = Date.now();
+  if (now >= s && now < e) html += '<div class="nowline" style="top:' + (((now - s) / 36e5 - startH) * H) + 'rem"></div>';
+  html += '</div></div></div><div class="panel side-panel">';
+  var w = state.weather && state.weather.daily && state.weather.daily[dayKey(d)];
+  if (w) html += '<div class="bigwx">' + wxIcon(w.code) + '<div><b>' + w.max + '°</b><span>Low ' + w.min + '°</span></div></div>';
+  html += '<h3>All day</h3>';
+  html += spans.length ? spans.map(function (x) { return '<div class="span" data-ev="' + esc(x.id) + '" style="margin-bottom:.4rem;' + chipStyle(x) + '">' + esc(x.title) + '</div>'; }).join('') : '<div class="empty">Nothing all day</div>';
+  html += '<h3 style="margin-top:1.2rem">' + timed.length + ' event' + (timed.length === 1 ? '' : 's') + '</h3>';
+  html += '</div></div>';
+  $('view').innerHTML = html;
+  var tl = $('tl'), rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  var anchor = (now >= s && now < e) ? (new Date().getHours() - 1) : (timed[0] ? new Date(timed[0].start).getHours() : 8);
+  tl.scrollTop = Math.max(0, (anchor - startH) * H * rem);
+}
+
+function renderMonth() {
+  var f = state.focus, gs = monthGrid(f), t = today(), html = '<div class="month">';
+  for (var i = 0; i < 7; i++) html += '<div class="mhead">' + DAYS[(i + settings.weekStart) % 7] + '</div>';
+  for (var k = 0; k < 42; k++) {
+    var d = addDays(gs, k), isT = sameDay(d, t), s = d.getTime(), e = addDays(d, 1).getTime();
+    var sp = spansIn(s, e), tm = timedOn(d);
+    html += '<div class="mcell' + (d.getMonth() !== f.getMonth() ? ' other' : '') + (isT ? ' today' : '') + '" data-day="' + s + '">' +
+      '<div class="mnum' + (isT ? ' circ' : '') + '">' + d.getDate() + '</div><div class="mlist" data-day="' + s + '">';
+    sp.forEach(function (x) { html += '<div class="mi bar" data-ev="' + esc(x.id) + '" style="' + chipStyle(x) + '">' + esc(x.title) + '</div>'; });
+    tm.forEach(function (x) { html += '<div class="mi" data-ev="' + esc(x.id) + '"><span class="dot" style="background:' + colorOf(x) + '"></span>' + fmtTime(x.start) + ' ' + esc(x.title) + '</div>'; });
+    html += '</div></div>';
+  }
+  $('view').innerHTML = html + '</div>';
+  clampLists($('view'), '.mlist');
+}
+
+function renderAgenda() {
+  var f = state.focus, t = today(), html = '<div class="panel" style="height:100%"><div class="agenda">', any = false;
+  for (var i = 0; i < 14; i++) {
+    var d = addDays(f, i), s = d.getTime(), e = addDays(d, 1).getTime();
+    var evs = spansIn(s, e).concat(timedOn(d));
+    if (!evs.length) continue;
+    any = true;
+    html += '<div class="aday' + (sameDay(d, t) ? ' today' : '') + '"><div class="d"><b>' + d.getDate() + '</b><span>' + DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()].slice(0, 3) + '</span></div><div style="flex:1;min-width:0">';
+    evs.forEach(function (x) {
+      var tm = isSpan(x) ? 'All day' : fmtTime(x.start, true) + ' – ' + fmtTime(x.end, true);
+      html += '<div class="aev" data-ev="' + esc(x.id) + '"><span class="bar" style="background:' + colorOf(x) + '"></span><span class="tm">' + tm + '</span><div style="min-width:0"><div class="ti">' + esc(x.title) + '</div>' + (x.location ? '<div class="lo">' + esc(x.location) + '</div>' : '') + '</div></div>';
+    });
+    html += '</div></div>';
+  }
+  if (!any) html += '<div class="empty" style="padding:2rem">Nothing in the next two weeks.</div>';
+  $('view').innerHTML = html + '</div></div>';
+}
+
+function loadLists() {
+  api({ action: 'lists' }, function (err, lists) {
+    if (err) { toast('Couldn’t load lists: ' + err.message); return; }
+    state.lists = lists;
+    if (state.view === 'lists') renderLists();
+  });
+}
+function renderLists() {
+  if (!state.lists) { $('view').innerHTML = '<div class="loading">Loading lists…</div>'; loadLists(); return; }
+  if (!state.lists.length) { $('view').innerHTML = '<div class="loading">No Google Tasks lists found.</div>'; return; }
+  $('view').innerHTML = '<div class="lists">' + state.lists.map(function (l) {
+    return '<div class="tlist"><h3>' + esc(l.title) + '</h3>' + (l.items.length ? l.items.map(function (t) {
+      return '<div class="task' + (t.done ? ' done' : '') + '" data-list="' + esc(l.id) + '" data-task="' + esc(t.id) + '"><span class="box"></span><span>' + esc(t.title) + '</span>' + (t.due ? '<span class="due">' + shortDate(new Date(t.due)) + '</span>' : '') + '</div>';
+    }).join('') : '<div class="empty">All done 🎉</div>') + '</div>';
+  }).join('') + '</div>';
+}
+
+function renderView() {
+  if (state.view === 'lists') return renderLists();
+  if (!ensureView()) return;
+  if (state.view === 'week') renderWeek();
+  else if (state.view === 'day') renderDay();
+  else if (state.view === 'month') renderMonth();
+  else renderAgenda();
+}
+function renderAll() { renderNav(); renderLegend(); renderHeader(); renderTiles(); renderView(); }
+
+/* =================================================================== modals */
+function openSheet(html) { $('sheet').innerHTML = html; $('modal').classList.remove('hidden'); $('sheet').scrollTop = 0; }
+function closeSheet() { $('modal').classList.add('hidden'); }
+
+function showEvent(id) {
+  var e = state.events[id]; if (!e) return;
+  var sd = new Date(e.start), ed = new Date(e.end), when;
+  if (e.allDay) {
+    var last = addDays(ed, -1);
+    when = DAYS_LONG[sd.getDay()] + ', ' + shortDate(sd) + (sameDay(sd, last) ? '' : ' – ' + DAYS[last.getDay()] + ', ' + shortDate(last)) + ' · All day';
+  } else {
+    when = DAYS_LONG[sd.getDay()] + ', ' + shortDate(sd) + ' · ' + fmtTime(e.start, true) + ' – ' + (sameDay(sd, ed) ? '' : shortDate(ed) + ' ') + fmtTime(e.end, true);
+  }
+  var cals = e.cals.map(function (c) { return state.calMap[c] ? '<span class="dot" style="display:inline-block;vertical-align:middle;margin:0 .35rem 0 .2rem;background:' + state.calMap[c].color + '"></span>' + esc(state.calMap[c].name) : ''; }).join(' ');
+  openSheet('<button class="close" data-close>Close</button><div class="colorbar" style="background:' + colorOf(e) + ';width:4rem"></div>' +
+    '<h2>' + esc(e.title) + '</h2><div class="meta">' + when + '</div>' +
+    (e.location ? '<div class="meta">📍 ' + esc(e.location) + '</div>' : '') +
+    '<div class="meta">' + cals + '</div>' + (e.description ? '<div class="desc">' + esc(e.description) + '</div>' : ''));
+}
+
+function showSettings() {
+  var ago = state.lastSync ? rel(Date.now() - state.lastSync) : 'never';
+  var rows = state.calendars.map(function (c) {
+    return '<div class="srow" data-cal="' + esc(c.id) + '"><span class="dot" style="background:' + c.color + '"></span><span class="lab">' + esc(c.name) + '</span><span class="toggle' + (settings.hidden[c.id] ? '' : ' on') + '"></span></div>';
+  }).join('');
+  function tog(key, label, on) { return '<div class="srow" data-set="' + key + '"><span class="lab">' + label + '</span><span class="toggle' + (on ? ' on' : '') + '"></span></div>'; }
+  openSheet('<button class="close" data-close>Done</button><h2>Settings</h2>' +
+    '<div class="small" style="margin:.2rem 0 .6rem">Calendars to show</div>' + rows +
+    '<div class="small" style="margin:1rem 0 .2rem">Display</div>' +
+    tog('weekStart', 'Week starts on Monday', settings.weekStart === 1) +
+    tog('h24', '24-hour clock', settings.h24) +
+    tog('dim', 'Dim screen ' + settings.dimFrom + ':00–' + settings.dimTo + ':00', settings.dim) +
+    '<div class="sbtns"><button class="sbtn" data-act="refresh">Sync now</button><button class="sbtn alt" data-act="reload">Reload page</button></div>' +
+    '<div class="small">' + (DEMO ? 'Demo mode — open this page with ?api=&lt;your Apps Script URL&gt;&amp;key=&lt;your key&gt; to connect Google.' : 'Last synced ' + ago + ' ago.') + '</div>');
+}
+
+/* =================================================================== interactions */
+function go(view, focus) {
+  state.view = view; if (focus) state.focus = focus;
+  renderNav(); renderHeader(); renderView();
+}
+function step(dir) {
+  var f = state.focus;
+  if (state.view === 'day') f = addDays(f, dir);
+  else if (state.view === 'week') f = addDays(f, 7 * dir);
+  else if (state.view === 'month') f = addMonths(f, dir);
+  else if (state.view === 'agenda') f = addDays(f, 14 * dir);
+  if (state.view === 'month' && sameDay(addMonths(f, 0), new Date(today().getFullYear(), today().getMonth(), 1))) f = today();
+  go(state.view, f);
+}
+function closest(el, attr) { while (el && el !== document) { if (el.getAttribute && el.getAttribute(attr) != null) return el; el = el.parentNode; } return null; }
+
+document.addEventListener('click', function (ev) {
+  state.lastTouch = Date.now();
+  var t = ev.target, n;
+  if ((n = closest(t, 'data-close')) || t === $('modal')) return closeSheet();
+  if ((n = closest(t, 'data-view'))) return go(n.getAttribute('data-view'));
+  if ((n = closest(t, 'data-ev'))) return showEvent(n.getAttribute('data-ev'));
+  if ((n = closest(t, 'data-task'))) {
+    var listId = n.getAttribute('data-list'), taskId = n.getAttribute('data-task'), done = !n.classList.contains('done');
+    n.classList.toggle('done', done);
+    api({ action: 'toggleTask', listId: listId, taskId: taskId, done: done }, function (err) {
+      if (err) { n.classList.toggle('done', !done); toast('Couldn’t update task: ' + err.message); return; }
+      state.lists.forEach(function (l) { if (l.id === listId) l.items.forEach(function (it) { if (it.id === taskId) it.done = done; }); });
+    });
+    return;
+  }
+  if ((n = closest(t, 'data-cal'))) {
+    var id = n.getAttribute('data-cal');
+    if (settings.hidden[id]) delete settings.hidden[id]; else settings.hidden[id] = true;
+    saveSettings(); renderAll(); if (!$('modal').classList.contains('hidden')) showSettings();
+    return;
+  }
+  if ((n = closest(t, 'data-set'))) {
+    var k = n.getAttribute('data-set');
+    if (k === 'weekStart') settings.weekStart = settings.weekStart ? 0 : 1; else settings[k] = !settings[k];
+    saveSettings(); renderAll(); applyDim(); showSettings();
+    return;
+  }
+  if ((n = closest(t, 'data-act'))) {
+    if (n.getAttribute('data-act') === 'reload') location.reload();
+    else { closeSheet(); refreshAll(); toast('Syncing…', 1500); }
+    return;
+  }
+  if ((n = closest(t, 'data-day'))) return go('day', new Date(Number(n.getAttribute('data-day'))));
+  if (t.closest && t.closest('#prev')) return step(-1);
+  if (t.closest && t.closest('#next')) return step(1);
+  if (t.closest && t.closest('#todayBtn')) return go(state.view, today());
+  if (t.closest && t.closest('#settingsBtn')) return showSettings();
+});
+document.addEventListener('touchstart', function () { state.lastTouch = Date.now(); }, { passive: true });
+
+// swipe left/right to page
+(function () {
+  var x0 = null, y0 = null;
+  document.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (x0 === null || state.view === 'lists' || !$('modal').classList.contains('hidden')) return;
+    var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 90 && Math.abs(dx) > 2 * Math.abs(dy)) step(dx < 0 ? 1 : -1);
+    x0 = null;
+  }, { passive: true });
+})();
+
+function applyDim() {
+  var h = new Date().getHours(), a = settings.dimFrom, b = settings.dimTo;
+  var night = settings.dim && (a > b ? (h >= a || h < b) : (h >= a && h < b));
+  $('dim').style.opacity = night ? '0.62' : '0';
+}
+
+function fitRoot() {
+  var s = Math.min(window.innerWidth / 1280, window.innerHeight / 800) * 16;
+  document.documentElement.style.fontSize = Math.max(9, Math.min(22, s)) + 'px';
+}
+window.addEventListener('resize', function () { fitRoot(); renderView(); });
+
+// tick: clock every 15 s; view housekeeping every minute
+setInterval(function () { renderTiles(); }, 15000);
+setInterval(function () {
+  var dk = dayKey(new Date());
+  if (dk !== state.dayKey) { state.dayKey = dk; state.focus = today(); state.view = settings.defaultView; refreshAll(); return; }
+  if (Date.now() - state.lastTouch > IDLE_RESET_MS && (state.view !== settings.defaultView || !sameDay(state.focus, today())) && $('modal').classList.contains('hidden')) {
+    state.focus = today(); go(settings.defaultView);
+  } else if (state.view === 'week' || state.view === 'day') {
+    renderView(); // keep "30m" badges / now line fresh
+  }
+  applyDim();
+}, 60000);
+setInterval(refreshAll, REFRESH_MS);
+
+/* =================================================================== demo data */
+var MOCK = (function () {
+  var cals = [
+    { id: 'family', name: 'Family', color: '#d64b45' }, { id: 'mom', name: 'Mom', color: '#e8743b' },
+    { id: 'dad', name: 'Dad', color: '#4b5cc4' }, { id: 'hockey', name: 'Hockey', color: '#3f9a5e' },
+    { id: 'school', name: 'School', color: '#8e44ad' }, { id: 'house', name: 'House', color: '#3d8fe0' },
+  ];
+  function at(day, h, m, dur, title, cal, extra) {
+    var s = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m).getTime();
+    var e = { id: title + s, title: title, start: s, end: s + dur * MIN, allDay: false, location: '', description: '', cals: [].concat(cal), color: null };
+    for (var k in extra || {}) e[k] = extra[k];
+    return e;
+  }
+  function allDay(day, n, title, cal) {
+    var s = sod(day); return { id: title + s.getTime(), title: title, start: s.getTime(), end: addDays(s, n).getTime(), allDay: true, location: '', description: '', cals: [cal], color: null };
+  }
+  function build(start, end) {
+    var evs = [], gs = sow(sod(start)), now = new Date();
+    for (var w = gs; w < end; w = addDays(w, 7)) {
+      var D = function (i) { return addDays(w, i); };
+      evs.push(at(D(0), 8, 0, 60, 'Long run', 'dad'), at(D(0), 9, 30, 90, 'Pancake breakfast', 'family'), at(D(0), 16, 0, 120, 'Meal prep', 'house'),
+        at(D(1), 6, 30, 60, 'Gym', 'dad'), at(D(1), 9, 0, 60, 'Library day', 'school'), at(D(1), 17, 45, 75, 'Hockey practice', 'hockey'),
+        at(D(2), 12, 0, 60, 'Team lunch', 'mom'), at(D(2), 17, 30, 45, 'Swim lessons', 'family'), at(D(2), 19, 30, 60, 'Yoga', 'mom'),
+        at(D(3), 7, 0, 30, 'Garbage + recycling', 'house'), at(D(3), 15, 15, 60, 'Dentist', 'dad'), at(D(3), 17, 45, 75, 'Hockey practice', 'hockey'),
+        at(D(4), 10, 0, 60, 'Physio', 'mom', { location: 'Bayview Physio Clinic' }), at(D(4), 12, 0, 30, 'Grocery pickup', 'family'),
+        at(D(4), 16, 0, 45, 'Piano lesson', 'family'), at(D(4), 17, 30, 60, 'Skills clinic', 'hockey'), at(D(4), 19, 30, 60, 'Parent council', 'school'),
+        at(D(5), 11, 30, 60, 'Pizza lunch', 'school'), at(D(5), 15, 0, 60, 'Coffee with Jess', 'mom'),
+        at(D(5), 17, 30, 150, 'Dinner at Nana’s', ['family', 'mom', 'dad'], { location: 'Nana’s house' }),
+        at(D(6), 10, 30, 90, 'Game vs. Riverside Rockets', 'hockey', { location: 'Memorial Arena, Rink 2', description: 'Arrive 45 minutes early. White jerseys.' }),
+        at(D(6), 13, 0, 120, 'Christmas market', 'family'), at(D(6), 16, 30, 45, 'Haircut', 'dad'), at(D(6), 19, 30, 120, 'Book club', 'mom'));
+      if (sameDay(w, sow(today()))) evs.push(allDay(D(5), 2, 'Grandma visiting', 'family'));
+    }
+    // something ~30 min from now so the badge and "Up next" show off
+    var soon = new Date(Math.ceil((now.getTime() + 30 * MIN) / (5 * MIN)) * 5 * MIN);
+    evs.push(at(sod(soon), soon.getHours(), soon.getMinutes(), 30, 'School drop-off', 'dad'));
+    return evs.filter(function (e) { return e.start < end && e.end > start; });
+  }
+  var lists = [
+    { id: 'g', title: 'Groceries', items: [{ id: 'g1', title: 'Milk', done: false }, { id: 'g2', title: 'Bananas', done: false }, { id: 'g3', title: 'Bread', done: true }, { id: 'g4', title: 'Cheddar', done: false }, { id: 'g5', title: 'Coffee beans', done: false }] },
+    { id: 't', title: 'To do', items: [{ id: 't1', title: 'Book winter tires', done: false, due: addDays(today(), 3).getTime() }, { id: 't2', title: 'Sign field-trip form', done: false }, { id: 't3', title: 'Order Milo’s cake', done: false }] },
+    { id: 'c', title: 'Chores', items: [{ id: 'c1', title: 'Feed the cat', done: true }, { id: 'c2', title: 'Water plants', done: false }, { id: 'c3', title: 'Unload dishwasher', done: false }] },
+  ];
+  var daily = {};
+  for (var i = -7; i < 16; i++) { var c = [71, 3, 0, 2, 61, 73, 1][(i + 70) % 7]; daily[dayKey(addDays(today(), i))] = { code: c, max: [2, -1, -4, 0, 3, -2, 1][(i + 70) % 7], min: -8 }; }
+  return {
+    data: function (p) {
+      return {
+        familyName: 'Hartley Family', calendars: cals, events: build(new Date(p.start), new Date(p.end)), tasksEnabled: true,
+        weather: { current: { temp: -6, code: 71, isDay: 1 }, daily: daily },
+        countdowns: [{ title: 'Milo’s birthday', start: addDays(today(), 23).getTime(), kind: 'birthday' },
+          { title: 'Ava’s birthday', start: addDays(today(), 31).getTime(), kind: 'birthday' },
+          { title: 'Anniversary', start: addDays(today(), 50).getTime(), kind: 'anniversary' }],
+      };
+    },
+    lists: function () { return JSON.parse(JSON.stringify(lists)); },
+    toggleTask: function (p) { return p; },
+  };
+})();
+
+/* =================================================================== boot */
+fitRoot();
+var cached = store('cache');
+if (cached && !DEMO) applyData(cached.d, cached.range, false);
+renderAll();
+applyDim();
+refreshAll();
+})();
+</script>
+</body>
+</html>
